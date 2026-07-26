@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>我的动态笔记本</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: system-ui, sans-serif; background: #f5f7fa; min-height: 100vh; display: flex; justify-content: center; align-items: center; }
+    .container {
+      background: white;
+      padding: 2rem;
+      border-radius: 20px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+      width: 100%;
+      max-width: 600px;
+      margin: 20px;
+    }
+    h1 { text-align: center; margin-bottom: 1.5rem; color: #1e293b; }
+    /* 登录界面 */
+    #login { display: block; }
+    #login input {
+      width: 100%;
+      padding: 12px;
+      border: 2px solid #e2e8f0;
+      border-radius: 10px;
+      font-size: 1rem;
+      margin-bottom: 10px;
+    }
+    #login button {
+      width: 100%;
+      padding: 12px;
+      background: #3b82f6;
+      color: white;
+      border: none;
+      border-radius: 10px;
+      font-size: 1rem;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    #login button:hover { background: #2563eb; }
+    #login .error { color: #ef4444; font-size: 0.9rem; text-align: center; margin-top: 8px; }
+
+    /* 笔记本界面 */
+    #notebook { display: none; }
+    .note-input {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+    .note-input input {
+      flex: 1;
+      padding: 10px;
+      border: 2px solid #e2e8f0;
+      border-radius: 10px;
+      font-size: 1rem;
+    }
+    .note-input button {
+      padding: 10px 20px;
+      background: #10b981;
+      color: white;
+      border: none;
+      border-radius: 10px;
+      font-size: 1rem;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .note-input button:hover { background: #059669; }
+    .note-list {
+      list-style: none;
+      margin-top: 10px;
+    }
+    .note-list li {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 16px;
+      background: #f8fafc;
+      border-radius: 10px;
+      margin-bottom: 8px;
+      border-left: 4px solid #3b82f6;
+      word-break: break-word;
+    }
+    .note-list li .delete-btn {
+      background: #ef4444;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      padding: 4px 12px;
+      cursor: pointer;
+      font-size: 0.8rem;
+      flex-shrink: 0;
+      margin-left: 10px;
+    }
+    .note-list li .delete-btn:hover { background: #dc2626; }
+    
+    /* 工具栏（退出 + 改密码） */
+    .toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 20px;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .toolbar button {
+      padding: 8px 16px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.9rem;
+      background: #64748b;
+      color: white;
+    }
+    .toolbar button:hover { background: #475569; }
+    .toolbar .change-pwd-btn { background: #f59e0b; }
+    .toolbar .change-pwd-btn:hover { background: #d97706; }
+
+    /* 修改密码面板 */
+    #changePwdPanel {
+      margin-top: 15px;
+      padding: 15px;
+      background: #f1f5f9;
+      border-radius: 12px;
+      display: none;
+    }
+    #changePwdPanel input {
+      width: 100%;
+      padding: 10px;
+      border: 2px solid #e2e8f0;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      margin-bottom: 8px;
+    }
+    #changePwdPanel .btn-group {
+      display: flex;
+      gap: 10px;
+    }
+    #changePwdPanel .btn-group button {
+      flex: 1;
+      padding: 8px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.9rem;
+    }
+    #changePwdPanel .btn-group .save-pwd { background: #3b82f6; color: white; }
+    #changePwdPanel .btn-group .save-pwd:hover { background: #2563eb; }
+    #changePwdPanel .btn-group .cancel-pwd { background: #94a3b8; color: white; }
+    #changePwdPanel .btn-group .cancel-pwd:hover { background: #64748b; }
+    #changePwdMsg { margin-top: 8px; font-size: 0.9rem; text-align: center; }
+    .success { color: #10b981; }
+    .error { color: #ef4444; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <h1>📒 我的笔记本</h1>
+
+  <!-- 登录界面 -->
+  <div id="login">
+    <input type="password" id="passwordInput" placeholder="请输入密码" autofocus>
+    <button id="loginBtn">解锁</button>
+    <div id="loginError" class="error"></div>
+  </div>
+
+  <!-- 笔记本主界面 -->
+  <div id="notebook">
+    <div class="note-input">
+      <input type="text" id="newNoteInput" placeholder="写一条新笔记…">
+      <button id="addBtn">添加</button>
+    </div>
+    <ul class="note-list" id="noteList"></ul>
+
+    <!-- 工具栏 -->
+    <div class="toolbar">
+      <button class="change-pwd-btn" id="showChangePwdBtn">🔑 修改密码</button>
+      <button id="logoutBtn">退出</button>
+    </div>
+
+    <!-- 修改密码面板 -->
+    <div id="changePwdPanel">
+      <input type="password" id="oldPwdInput" placeholder="当前密码">
+      <input type="password" id="newPwdInput" placeholder="新密码">
+      <input type="password" id="confirmPwdInput" placeholder="确认新密码">
+      <div class="btn-group">
+        <button class="save-pwd" id="savePwdBtn">保存</button>
+        <button class="cancel-pwd" id="cancelPwdBtn">取消</button>
+      </div>
+      <div id="changePwdMsg"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // ---------- 配置 ----------
+  const STORAGE_KEY = "my_notes";
+  const PASSWORD_KEY = "my_password";
+  const DEFAULT_PASSWORD = "123456";
+
+  // ---------- DOM 引用 ----------
+  const loginDiv = document.getElementById('login');
+  const notebookDiv = document.getElementById('notebook');
+  const passwordInput = document.getElementById('passwordInput');
+  const loginBtn = document.getElementById('loginBtn');
+  const loginError = document.getElementById('loginError');
+  const newNoteInput = document.getElementById('newNoteInput');
+  const addBtn = document.getElementById('addBtn');
+  const noteList = document.getElementById('noteList');
+  const logoutBtn = document.getElementById('logoutBtn');
+  const showChangePwdBtn = document.getElementById('showChangePwdBtn');
+  const changePwdPanel = document.getElementById('changePwdPanel');
+  const oldPwdInput = document.getElementById('oldPwdInput');
+  const newPwdInput = document.getElementById('newPwdInput');
+  const confirmPwdInput = document.getElementById('confirmPwdInput');
+  const savePwdBtn = document.getElementById('savePwdBtn');
+  const cancelPwdBtn = document.getElementById('cancelPwdBtn');
+  const changePwdMsg = document.getElementById('changePwdMsg');
+
+  // ---------- 密码管理 ----------
+  function getStoredPassword() {
+    const pwd = localStorage.getItem(PASSWORD_KEY);
+    if (pwd === null) {
+      // 首次使用，设置默认密码
+      localStorage.setItem(PASSWORD_KEY, DEFAULT_PASSWORD);
+      return DEFAULT_PASSWORD;
+    }
+    return pwd;
+  }
+
+  function updatePassword(newPwd) {
+    localStorage.setItem(PASSWORD_KEY, newPwd);
+  }
+
+  // ---------- 数据操作 ----------
+  function getNotes() {
+    try {
+      return JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+    } catch {
+      return [];
+    }
+  }
+
+  function saveNotes(notes) {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(notes));
+  }
+
+  function renderNotes() {
+    const notes = getNotes();
+    noteList.innerHTML = '';
+    notes.forEach((text, index) => {
+      const li = document.createElement('li');
+      li.textContent = text;
+      const delBtn = document.createElement('button');
+      delBtn.textContent = '删除';
+      delBtn.className = 'delete-btn';
+      delBtn.onclick = () => {
+        const updated = getNotes();
+        updated.splice(index, 1);
+        saveNotes(updated);
+        renderNotes();
+      };
+      li.appendChild(delBtn);
+      noteList.appendChild(li);
+    });
+  }
+
+  function addNote() {
+    const text = newNoteInput.value.trim();
+    if (!text) return alert('请输入内容');
+    const notes = getNotes();
+    notes.push(text);
+    saveNotes(notes);
+    renderNotes();
+    newNoteInput.value = '';
+  }
+
+  // ---------- 登录 / 退出 ----------
+  function login() {
+    const pwd = passwordInput.value;
+    const correct = getStoredPassword();
+    if (pwd === correct) {
+      loginDiv.style.display = 'none';
+      notebookDiv.style.display = 'block';
+      loginError.textContent = '';
+      passwordInput.value = '';
+      renderNotes();
+      // 关闭可能打开的面板
+      changePwdPanel.style.display = 'none';
+      clearChangePwdFields();
+    } else {
+      loginError.textContent = '❌ 密码错误，请重试';
+      passwordInput.value = '';
+      passwordInput.focus();
+    }
+  }
+
+  function logout() {
+    notebookDiv.style.display = 'none';
+    loginDiv.style.display = 'block';
+    passwordInput.value = '';
+    loginError.textContent = '';
+    passwordInput.focus();
+    changePwdPanel.style.display = 'none';
+    clearChangePwdFields();
+  }
+
+  // ---------- 修改密码 ----------
+  function showChangePwd() {
+    // 切换显示
+    if (changePwdPanel.style.display === 'block') {
+      changePwdPanel.style.display = 'none';
+      clearChangePwdFields();
+    } else {
+      changePwdPanel.style.display = 'block';
+      clearChangePwdFields();
+      oldPwdInput.focus();
+    }
+    changePwdMsg.textContent = '';
+  }
+
+  function clearChangePwdFields() {
+    oldPwdInput.value = '';
+    newPwdInput.value = '';
+    confirmPwdInput.value = '';
+    changePwdMsg.textContent = '';
+  }
+
+  function saveNewPassword() {
+    const old = oldPwdInput.value;
+    const newPwd = newPwdInput.value;
+    const confirm = confirmPwdInput.value;
+    const current = getStoredPassword();
+
+    // 验证
+    if (old !== current) {
+      changePwdMsg.textContent = '❌ 当前密码错误';
+      changePwdMsg.className = 'error';
+      return;
+    }
+    if (newPwd.length < 4) {
+      changePwdMsg.textContent = '❌ 新密码至少4位';
+      changePwdMsg.className = 'error';
+      return;
+    }
+    if (newPwd !== confirm) {
+      changePwdMsg.textContent = '❌ 两次输入的新密码不一致';
+      changePwdMsg.className = 'error';
+      return;
+    }
+    if (newPwd === old) {
+      changePwdMsg.textContent = '❌ 新密码不能与旧密码相同';
+      changePwdMsg.className = 'error';
+      return;
+    }
+
+    // 保存新密码
+    updatePassword(newPwd);
+    changePwdMsg.textContent = '✅ 密码修改成功！';
+    changePwdMsg.className = 'success';
+    // 清空输入框
+    clearChangePwdFields();
+    // 自动关闭面板（可选）
+    setTimeout(() => {
+      changePwdPanel.style.display = 'none';
+      changePwdMsg.textContent = '';
+    }, 2000);
+  }
+
+  // ---------- 事件绑定 ----------
+  loginBtn.addEventListener('click', login);
+  passwordInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') login(); });
+  addBtn.addEventListener('click', addNote);
+  newNoteInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') addNote(); });
+  logoutBtn.addEventListener('click', logout);
+  showChangePwdBtn.addEventListener('click', showChangePwd);
+  savePwdBtn.addEventListener('click', saveNewPassword);
+  cancelPwdBtn.addEventListener('click', () => {
+    changePwdPanel.style.display = 'none';
+    clearChangePwdFields();
+    changePwdMsg.textContent = '';
+  });
+
+  // 进入时聚焦密码框
+  passwordInput.focus();
+</script>
+</body>
+</html>
